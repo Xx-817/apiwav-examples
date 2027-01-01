@@ -1,4 +1,4 @@
-// Node.js 20+. A quote is free. --generate N authorizes exactly N credits.
+// Node.js 20+. A quote is free. --generate N authorizes exactly N US cents.
 import { randomUUID } from 'node:crypto'
 import { setTimeout as sleep } from 'node:timers/promises'
 
@@ -43,7 +43,7 @@ async function main() {
   const credits = quote.amount_cents
   if (quote.currency !== 'USD' || !Number.isSafeInteger(credits) || credits < 1 ||
       !/^\d+$/.test(String(quote.revision))) throw Error('Unexpected quote.')
-  console.log(body.model, 'quoted credits:', credits)
+  console.log(body.model, 'USD', (credits / 100).toFixed(2), '· amount_cents:', credits)
   if (!args.length) return
   if (String(credits) !== args[1]) throw Error('Price mismatch. No job submitted.')
 

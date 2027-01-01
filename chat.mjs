@@ -1,14 +1,16 @@
 // Node.js 20+. Only --send makes a billable request.
 import { randomUUID } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import { createInterface } from 'node:readline'
 import { Readable } from 'node:stream'
 
 const base = 'https://api.apiwav.com/v1'
-const model = 'gpt-6.3-astra'
+const [action, model = 'gpt-6.3-astra', example = 'hello', ...extra] = process.argv.slice(2)
+const prompts = JSON.parse(readFileSync(new URL('./prompts.json', import.meta.url), 'utf8'))
 
 async function chat() {
   const key = process.env.APIWAV_API_KEY?.trim()
-  if (!key) throw new Error('Set APIWAV_API_KEY to a key with text access.')
+  if (!key) throw new Error('Set APIWAV_API_KEY first.')
   const headers = { Authorization: `Bearer ${key}` }
 
   // The free model lookup returns the current price revision for this key.
@@ -17,6 +19,11 @@ async function chat() {
   })
   if (!catalog.ok) throw new Error(`Model lookup failed (HTTP ${catalog.status}).`)
   const { data } = await catalog.json()
+  if (action === '--list') {
+    for (const item of data) console.log(item.type, item.id)
+    if (!data.length) console.log('No models available. Check your key permissions.')
+    return
+  }
   const rate = data.find(m => m.type === 'text' && m.id === model)
   if (!rate?.revision) throw new Error(`${model} is unavailable for this key.`)
 
@@ -27,7 +34,7 @@ async function chat() {
       'X-Price-Revision': rate.revision, 'Idempotency-Key': randomUUID()
     },
     body: JSON.stringify({
-      model, messages: [{ role: 'user', content: 'Explain an API in one short sentence.' }],
+      model, messages: [{ role: 'user', content: prompts[example] }],
       max_tokens: 512, stream: true, stream_options: { include_usage: true }
     })
   })
@@ -43,7 +50,7 @@ async function chat() {
     if (payload === '[DONE]') {
       if (receipt?.lumio?.credits == null) break
       const { prompt_tokens, completion_tokens } = receipt.usage
-      console.log(`\nInput: ${prompt_tokens}  Output: ${completion_tokens}  Credits: ${receipt.lumio.credits}`)
+      console.log(`\nInput: ${prompt_tokens}  Output: ${completion_tokens}  USD: ${(Number(receipt.lumio.credits) / 100).toFixed(8)}`)
       return
     }
     const event = JSON.parse(payload)
@@ -55,7 +62,8 @@ async function chat() {
   throw new Error('Incomplete stream or missing usage receipt.')
 }
 
-if (process.argv.length === 3 && process.argv[2] === '--send') {
+if (action === '--list' && process.argv.length === 3 ||
+    action === '--send' && Object.hasOwn(prompts, example) && !extra.length && /^[a-z0-9][a-z0-9._-]*$/.test(model)) {
   try {
     await chat()
   } catch (error) {
@@ -63,5 +71,7 @@ if (process.argv.length === 3 && process.argv[2] === '--send') {
     process.exitCode = 1
   }
 } else {
-  console.log('No request sent. Run node chat.mjs --send to spend credits.')
+  console.log('No request sent. Free: node chat.mjs --list')
+  console.log('Paid: node chat.mjs --send [MODEL_ID] [hello|policy-en|policy-zh]')
+  if (action) process.exitCode = 1
 }

@@ -1,4 +1,4 @@
-"""Python 3.10+. A quote is free. --generate N authorizes exactly N credits."""
+"""Python 3.10+. A quote is free. --generate N authorizes exactly N US cents."""
 
 import argparse
 import http.client
@@ -43,9 +43,9 @@ def request(path, body=None, headers=None):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("kind", choices=SAMPLES)
-    parser.add_argument("--generate", type=int, metavar="N", help="Exact credit amount to spend")
+    parser.add_argument("--generate", type=int, metavar="N", help="Exact amount in US cents")
     args = parser.parse_args()
     if not os.getenv("APIWAV_API_KEY", "").strip():
         raise SystemExit("Set APIWAV_API_KEY first.")
@@ -56,7 +56,7 @@ def main():
     if (quote.get("currency") != "USD" or type(credits) is not int or credits < 1
             or not str(quote.get("revision")).isdigit()):
         raise SystemExit("Unexpected quote.")
-    print(body["model"], "quoted credits:", credits)
+    print(body["model"], f"USD {credits / 100:.2f} · amount_cents: {credits}")
     if args.generate is None:
         return
     if credits != args.generate:

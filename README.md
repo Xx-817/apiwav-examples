@@ -1,8 +1,65 @@
-# 🌊 ApiWav — One API, 26 AI Models
+# ApiWav API examples · Python & Node.js
 
-Build AI-powered applications with a single API key. Access leading image, video and language models through one unified platform.
+[简体中文](README.zh-CN.md) · [API guide](https://apiwav.com/docs/guide?step=code&utm_source=github) · [Current prices](https://apiwav.com/pricing?utm_source=github) · [Model directory](https://apiwav.com/models?utm_source=github)
 
-**[Get started](https://apiwav.com/?utm_source=github) · [API documentation](https://apiwav.com/?utm_source=github#/docs) · [Check prices](https://apiwav.com/?utm_source=github#/pricing)**
+**Which models can my key use? How much will a six-second video cost?** Find out before sending a paid request. These examples use the Python or Node.js standard library.
+
+Prefer a desktop client? See the [Cherry Studio and WorkBuddy setup guide](https://apiwav.com/docs/guide?step=apps&utm_source=github). For a browser session without an API key, try [web chat](https://apiwav.com/chat?utm_source=github). Sending a message uses your balance.
+
+## 1. Check your key for free
+
+Install Python 3.10+ **or** Node.js 20+. [Create an ApiWav key](https://apiwav.com/console/keys?utm_source=github) with only the permissions you need. Save the full value once. Set a [spending limit](https://apiwav.com/console/risk?utm_source=github) before paid tests.
+
+```sh
+git clone https://github.com/Xx-817/apiwav-examples.git
+cd apiwav-examples
+```
+
+Set the key for this terminal session. Keep it out of browser scripts, source files and public issues.
+
+**Bash**
+
+```bash
+read -rs -p "ApiWav API key: " APIWAV_API_KEY
+echo
+export APIWAV_API_KEY
+```
+
+**PowerShell**
+
+```powershell
+$env:APIWAV_API_KEY = [Net.NetworkCredential]::new('', (Read-Host 'ApiWav API key' -AsSecureString)).Password
+```
+
+Choose one column below. Each command only lists models or requests a price. None starts a generation.
+
+| Free check | Python | Node.js |
+| --- | --- | --- |
+| List model types and IDs available to your key | `python chat.py --list` | `node chat.mjs --list` |
+| Quote one square GPT Image 2 image at 1K | `python media.py image` | `node media.mjs image` |
+| Quote six seconds of Seedance 2.6 at 720p | `python media.py video` | `node media.mjs video` |
+
+Look for the exact model ID next to its type. An image-only key cannot send chat messages. A quote shows both USD and `amount_cents`. For example, 37 means $0.37. Use the value from your own quote.
+
+## 2. Compare two policies with streaming chat
+
+A florist receives a damage photo on Friday. Can support promise a replacement shipment by Sunday? Compare “ship within 48 hours of receiving a photo” with “process within two business days of approval.”
+
+Read the [two prompts](prompts.json) or follow the [OpenClaw knowledge comparison tutorial](https://apiwav.com/blog/daily-openclaw-knowledge-version-comparison?utm_source=github). The example uses fictional text. It has no connection to your workspace or knowledge base.
+
+**Paid** — pick **one** command. It sends one message with a 512-token output limit. You can replace the model with any text ID returned by `--list`.
+
+```sh
+python chat.py --send gpt-6.3-astra policy-en
+```
+
+```sh
+node chat.mjs --send gpt-6.3-astra policy-en
+```
+
+Check whether the answer distinguishes approval from receipt, business days from hours, and processing from shipping. The new policy does not guarantee Sunday shipment. The stream ends with input and output token counts and the USD charge. The API field `lumio.credits` is in US cents, including fractional cents.
+
+## 3. Submit media only after accepting the price
 
 <p align="center">
   <img width="49%" alt="An orange cat kneading dough in a warm bakery" src="https://apiwav.com/motion/art-marmalade.webp">
@@ -12,58 +69,8 @@ Build AI-powered applications with a single API key. Access leading image, video
   <img width="49%" alt="An orange soda can surrounded by citrus and splashing water" src="https://apiwav.com/motion/art-citrus.webp">
 </p>
 
-🎁 Eligible new users receive **5 free credits** after email verification. Limited availability.
+**Paid** — append `--generate N` to one image or video quote command. Replace `N` with the exact integer `amount_cents`. The script requests another quote, stops on a price mismatch and submits its revision with a new idempotency key. It polls the task and only prints a private result link in an interactive terminal.
 
-## ✨ Supported models
+Each paid run is a **new** request. If the connection drops, check [usage](https://apiwav.com/console/usage?utm_source=github) or [tasks](https://apiwav.com/console/tasks?utm_source=github) before retrying. Never post your key or private result links. Clear the variable with `unset APIWAV_API_KEY` in Bash or `Remove-Item Env:APIWAV_API_KEY` in PowerShell.
 
-| Task | Selected models | Examples |
-| --- | --- | --- |
-| 🎬 Video | Seedance 2.6, HappyWan, Wan 3.0, MAGI-2 | [JavaScript](media.mjs) · [Python](media.py) |
-| 🎨 Image | GPT Image 2, Nano Banana, Seedream | [JavaScript](media.mjs) · [Python](media.py) |
-| 💬 Chat | GPT-6.3 Astra, Gemini | [JavaScript](chat.mjs) · [Python](chat.py) |
-
-## Why ApiWav?
-
-- One API key for multiple AI models
-- Image generation starting at $0.01 per image
-- Pay only for what you use, with no monthly subscription
-- Real-time usage logs and transparent pricing
-- Free price estimates before image or video generation
-
-## Try a free quote
-
-[Create an API key](https://apiwav.com/?utm_source=github#/console/keys) with image access. Set `APIWAV_API_KEY` in your local environment. In Bash, this prompt keeps the key out of your command history.
-
-```bash
-read -rs -p "ApiWav API key: " APIWAV_API_KEY
-echo
-export APIWAV_API_KEY
-```
-
-Check the price of a square 1K image. This request only returns a quote.
-
-```bash
-curl -sS https://api.apiwav.com/v1/media/quotes \
-  -H "Authorization: Bearer $APIWAV_API_KEY" \
-  -H 'Content-Type: application/json' \
-  --data '{"model":"gpt-image-2","resolution":"1K","ratio":"1:1","prompt":"A tiny lighthouse on a porcelain teacup island, painted in gouache."}'
-```
-
-For a USD quote, `amount_cents` is the number of credits required. One US dollar equals 100 credits. The scripts below also check the price revision before submitting a job.
-
-## Run the examples
-
-Use **Node.js 20+** or **Python 3.10+**. No packages to install. Run one command per row in your preferred language, from the root of this repository. Your key needs access to the selected model type.
-
-| Action | Node.js | Python | Cost |
-| --- | --- | --- | --- |
-| Quote a GPT Image 2 image | `node media.mjs image` | `python media.py image` | Free |
-| Quote a 6-second Seedance 2.6 video | `node media.mjs video` | `python media.py video` | Free |
-| Generate an image if the quote is exactly 1 credit | `node media.mjs image --generate 1` | `python media.py image --generate 1` | 1 credit if submitted |
-| Stream a GPT-6.3 Astra reply | `node chat.mjs --send` | `python chat.py --send` | Billed by token |
-
-**Video** — Check the quote first. To accept it, append `--generate N` to the video command, replacing `N` with the exact number of credits. If the price differs, the script stops before submitting. The media examples poll for completion and show the private result link in an interactive terminal.
-
-**Chat** — The client looks up the model, streams the answer, then prints input tokens, output tokens and credits. Without `--send`, it makes no request.
-
-**Before retrying** — Each paid run uses a new idempotency key. If a connection drops, check your task or usage log first to avoid paying twice. Keep API keys and private result links out of client-side code, screenshots and public issues.
+[Chat API](https://apiwav.com/docs/chat?utm_source=github) · [Image API](https://apiwav.com/docs/gpt-image-2?utm_source=github) · [Video API](https://apiwav.com/docs/seedance-2.6?utm_source=github) · [Error guide](https://apiwav.com/docs/errors?utm_source=github)
